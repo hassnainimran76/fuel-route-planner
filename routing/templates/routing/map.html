@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel plan: {{ plan.start.label }} to {{ plan.finish.label }}</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body { margin: 0; font: 14px/1.4 system-ui, sans-serif; display: flex; height: 100vh; }
+    #side { width: 340px; overflow-y: auto; padding: 16px; box-sizing: border-box; border-right: 1px solid #ddd; }
+    #map { flex: 1; }
+    h1 { font-size: 17px; margin: 0 0 8px; }
+    .sum { background: #f4f6f8; padding: 10px; border-radius: 6px; margin-bottom: 12px; }
+    .sum b { font-size: 18px; }
+    .stop { border-bottom: 1px solid #eee; padding: 8px 0; cursor: pointer; }
+    .stop:hover { background: #fafafa; }
+    .muted { color: #666; font-size: 12px; }
+    a { color: #0b63c5; }
+  </style>
+</head>
+<body>
+  <div id="side">
+    <h1>{{ plan.start.label }} &rarr; {{ plan.finish.label }}</h1>
+    <div class="sum">
+      <div>{{ plan.distance_miles }} miles &middot; {{ plan.drive_time_hours }} h driving</div>
+      <div>Fuel cost: <b>${{ plan.total_fuel_cost }}</b></div>
+      <div class="muted">{{ plan.total_gallons_purchased }} gal bought &middot; {{ plan.fuel_stops|length }} stop(s) &middot; {{ plan.stations_considered }} stations on corridor</div>
+    </div>
+    <div id="stops"></div>
+    <p class="muted">{% for a in plan.assumptions %}{{ a }}<br>{% endfor %}</p>
+    <p class="muted"><a href="/">New route</a></p>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const plan = {{ plan_json|safe }};
+    const map = L.map('map');
+    // Esri World Street Map: free basemap, no API key needed
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri'
+    }).addTo(map);
+
+    const line = L.geoJSON(plan.route, { style: { color: '#1f6feb', weight: 5 } }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [30, 30] });
+
+    L.marker([plan.start.lat, plan.start.lon]).addTo(map).bindPopup('<b>Start</b><br>' + plan.start.label);
+    L.marker([plan.finish.lat, plan.finish.lon]).addTo(map).bindPopup('<b>Finish</b><br>' + plan.finish.label);
+
+    const list = document.getElementById('stops');
+    plan.fuel_stops.forEach(s => {
+      const html = `<b>Stop ${s.stop_number}: ${s.name}</b><br>${s.city}, ${s.state} &middot; mile ${s.route_mile}<br>` +
+                   `$${s.price_per_gallon}/gal &middot; ${s.gallons} gal &middot; <b>$${s.cost}</b>`;
+      const m = L.circleMarker([s.lat, s.lon], { radius: 9, color: '#c2410c', fillColor: '#f97316', fillOpacity: .9 })
+        .addTo(map).bindPopup(html);
+      const div = document.createElement('div');
+      div.className = 'stop';
+      div.innerHTML = html;
+      div.onclick = () => { map.setView([s.lat, s.lon], 10); m.openPopup(); };
+      list.appendChild(div);
+    });
+    if (!plan.fuel_stops.length) list.innerHTML = '<p>No fuel stop needed: the trip fits in the starting tank.</p>';
+  </script>
+</body>
+</html>
