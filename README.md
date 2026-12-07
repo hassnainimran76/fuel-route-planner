@@ -15,7 +15,9 @@ python manage.py load_data          # loads 6,418 stations + 31,801 US places (a
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ for a small form, or call the API directly.
+Open http://127.0.0.1:8000/ for a small form, or call the API directly. Opening the API URL
+in a browser shows Django REST Framework's browsable view; API clients get plain JSON.
+`postman_collection.json` has ready-made requests.
 
 ## API
 
