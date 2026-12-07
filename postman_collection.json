@@ -1,0 +1,46 @@
+{
+  "info": {
+    "name": "Fuel Route Planner",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "base", "value": "http://127.0.0.1:8000" }],
+  "item": [
+    {
+      "name": "New York to Los Angeles (GET)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/route/?start=New York, NY&finish=Los Angeles, CA"
+      }
+    },
+    {
+      "name": "Chicago to Dallas, empty tank (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"start\": \"Chicago, IL\", \"finish\": \"Dallas, TX\", \"start_tank\": \"empty\"}" },
+        "url": "{{base}}/api/route/"
+      }
+    },
+    {
+      "name": "Same trip, strict cheapest strategy",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/route/?start=Chicago, IL&finish=Dallas, TX&start_tank=empty&strategy=cheapest"
+      }
+    },
+    {
+      "name": "Short trip, no stop needed",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/route/?start=Austin, TX&finish=San Antonio, TX"
+      }
+    },
+    {
+      "name": "Bad input (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/route/?start=Atlantis, TX&finish=Dallas, TX"
+      }
+    }
+  ]
+}
